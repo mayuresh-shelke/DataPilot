@@ -2,38 +2,49 @@
 # DataPilot - Claude Code Instructions
 
 ## Project Overview
-Build DataPilot, an AI-powered Business Intelligence
-and Decision Automation Platform.
+DataPilot is an AI-powered Business Intelligence and Decision Automation platform developed for the Agentic AI × TrueFoundry hackathon track.
 
-## Architecture
-- Frontend: React + Vite
-- Backend: Python + FastAPI
-- Database: PostgreSQL
-- AI Agent: TrueForge
-- AI Infrastructure: TrueFoundry, if required
-- Data Analysis: Pandas
+Selected problem statement: Data & Decision Automation.
+
+The application enables businesses to analyse data using natural-language queries, generate reports, identify trends, forecast inventory demand, receive AI recommendations and maintain decision history.
+
+## Architecture & Technology Stack
+Frontend: React + Vite
+Styling: Tailwind CSS
+Backend: Python + FastAPI
+Database: PostgreSQL
+AI Agent Runtime: TrueForge
+AI Infrastructure: TrueFoundry, where applicable
+Data Processing: Pandas
+Visualisation: Recharts
+Version Control: Git + GitHub
+Use official current documentation when implementing TrueForge and TrueFoundry integrations.
 
 ## Folder Ownership
-- frontend/: Frontend development
-- backend/: Backend development
-- ai-engine/: AI agent development
-- database/: Database development
-- docs/: Project documentation
-- tests/: Testing
+frontend/: React user interface
+backend/: REST APIs, authentication and business logic
+ai-engine/: AI agents, tools, MCP and memory
+database/: Database schemas, migrations and seed data
+docs/: Architecture and development documentation
+postman/: API testing collections
 
 ## Development Rules
-1. Inspect existing files before changing them.
-2. Do not overwrite working code without explaining why.
-3. Do not modify unrelated modules.
-4. Keep frontend, backend and AI components modular.
-5. Follow the agreed API contracts.
-6. Validate all inputs on the backend.
-7. Enforce permissions on the server side.
-8. Never expose API keys or passwords.
-9. Use read-only database access for AI analytics.
-10. Require human approval before consequential actions.
-11. Write tests for important functionality.
-12. Explain changes and list modified files.
+Never modify unrelated modules without approval.
+Follow the existing folder structure.
+Do not duplicate existing components or services.
+Keep frontend and backend API contracts consistent.
+Use environment variables for secrets.
+Never commit .env files or API credentials.
+Validate all database queries.
+Use read-only database permissions for AI analytics.
+Enforce RBAC on backend endpoints.
+Ensure organisation-level data isolation.
+Require human approval for consequential business actions.
+Write maintainable and modular code.
+Add error handling and validation.
+Add tests for implemented functionality.
+Update documentation when architecture or API contracts change.
+Never claim a feature is complete without testing it.
 
 ## Working Process
 Before implementing a feature:
@@ -43,12 +54,28 @@ Before implementing a feature:
 4. Identify affected files.
 5. Wait for confirmation for large or risky changes.
 
+##Claude code behaviour
+Before changing files:
+1. Inspect the existing project.
+2. Understand the current implementation.
+3. Identify dependencies.
+4. Explain the proposed changes.
+5. Identify files that will be modified.
+
 After implementation:
 1. Run relevant tests.
-2. Check for errors.
+2. Run relevant tests & Check for errors.
 3. Explain how to run the feature.
-4. Update documentation when necessary.
+4. Explain manual verification steps.
+5. Update documentation when necessary.
+6. Update relevant documentation.
+7. Summarise the changes.
+8. List created and modified files.
+
 
 ## Collaboration
 Do not change another module's architecture
 or shared API contracts without team discussion.
+Do not generate the entire application in one operation.
+
+Work incrementally, one module at a time.
