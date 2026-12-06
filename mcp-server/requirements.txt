@@ -1,0 +1,4 @@
+fastmcp
+sqlalchemy
+psycopg2-binary
+uvicorn
