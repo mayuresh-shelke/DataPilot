@@ -58,5 +58,10 @@ def recall_agent_memory() -> str:
     return str(rows) if rows else "No saved memory rules yet."
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    mcp.run(transport="sse", host="0.0.0.0", port=port)
+    port = int(os.environ.get("PORT", 10000))
+    mcp.run(
+        transport="streamable-http",
+        host="0.0.0.0",
+        port=port,
+        path="/mcp",
+    )
