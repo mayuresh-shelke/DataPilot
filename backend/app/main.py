@@ -37,7 +37,11 @@ MCP_TOOLS = [
         "type": "mcp",
         "server_label": "analytics-postgres-mcp",
         "server_url": "https://datapilot-u9tb.onrender.com/mcp",
-        "require_approval": "always",
+        "require_approval": {
+            "always": {
+                "tool_names": ["create_purchase_order", "save_agent_memory"]
+            }
+        },
     }
 ]
 
