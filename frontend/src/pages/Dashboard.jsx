@@ -1,4 +1,3 @@
-
 import {
   Database,
   ChartColumn,
@@ -15,6 +14,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
+
+import AgentCopilot from '../components/ui/AgentCopilot'
 
 const data = [
   { month: 'Jan', uploads: 18 },
@@ -43,6 +44,9 @@ function Dashboard() {
           Overview of your data intelligence workspace.
         </p>
       </div>
+
+      {/* Live AI Agent + HITL Approval Interface */}
+      <AgentCopilot />
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => {
