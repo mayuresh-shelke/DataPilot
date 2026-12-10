@@ -1,8 +1,10 @@
 import os
+import time
 from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from adaption import Adaption
 
@@ -23,6 +25,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# 1. Global CORS-safe exception handler (prevents masked "Network Error" on 500s)
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Agent execution error: {str(exc)}"},
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
+# 2. Request latency header (visible in DevTools -> Network -> Response Headers)
+@app.middleware("http")
+async def add_process_time_header(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Process-Time"] = f"{time.perf_counter() - start:.2f}s"
+    return response
+
 
 client = Adaption(api_key=os.environ.get("ADAPTION_API_KEY"))
 
@@ -99,12 +121,15 @@ def root():
     }
 
 
+# 3. Enhanced health check with MCP & HITL metadata
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
         "service": "DataPilot Backend",
         "model": STACK_MODEL,
+        "mcp_server": "https://datapilot-u9tb.onrender.com/mcp",
+        "hitl_protected_tools": ["create_purchase_order", "save_agent_memory"],
     }
 
 
