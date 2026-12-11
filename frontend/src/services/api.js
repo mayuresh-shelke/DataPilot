@@ -1,11 +1,18 @@
 
 import axios from "axios";
 
+// Backend URL configuration
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://datapilot-backend-u1em.onrender.com"
+).replace(/\/$/, "");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "https://datapilot-backend-ulem.onrender.com",
+  baseURL: API_BASE_URL,
   timeout: 90000,
   headers: {
     "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
