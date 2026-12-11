@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "https://datapilot-backend-u1em.onrender.com",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "https://datapilot-backend-ulem.onrender.com",
   timeout: 90000,
   headers: {
     "Content-Type": "application/json",
