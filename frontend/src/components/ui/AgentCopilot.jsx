@@ -1,15 +1,7 @@
 import { useState } from "react";
-import {
-  Bot,
-  User,
-  Send,
-  ShieldAlert,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Terminal,
-} from "lucide-react";
-import { sendChatMessage, submitToolApproval } from "../../services/api";
+import { Bot, User, Send, Loader2 } from "lucide-react";
+import ApprovalCard from "../approvals/ApprovalCard";
+import { useCopilot } from "../../context/useCopilot";
 
 const SAMPLE_PROMPTS = [
   "Show top 5 stores with Out of Stock items",
@@ -18,95 +10,20 @@ const SAMPLE_PROMPTS = [
 ];
 
 function AgentCopilot() {
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hello! I am DataPilot, your retail operations AI agent. Ask me about store inventory, stockout rates, or restock purchase orders.",
-    },
-  ]);
+  // Conversation, pending approvals and the /api/chat + /api/approve calls
+  // live in the shared CopilotProvider so the Approvals page sees the same
+  // session.
+  const { messages, loading, pending, sendMessage, decide } = useCopilot();
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [responseId, setResponseId] = useState(null);
-  const [pendingApproval, setPendingApproval] = useState(null);
 
-  const handleBackendResponse = (data) => {
-    setResponseId(data.response_id);
-
-    if (data.status === "requires_approval" && data.approvals?.length > 0) {
-      setPendingApproval({
-        responseId: data.response_id,
-        approval: data.approvals[0],
-      });
-    } else {
-      setPendingApproval(null);
-      if (data.reply) {
-        setMessages((prev) => [
-          ...prev,
-          { role: "assistant", content: data.reply },
-        ]);
-      }
-    }
-  };
+  const blocked = loading || pending.length > 0;
 
   const handleSend = async (textToSend) => {
     const prompt = (textToSend ?? input).trim();
-    if (!prompt || loading || pendingApproval) return;
+    if (!prompt || blocked) return;
 
-    setMessages((prev) => [...prev, { role: "user", content: prompt }]);
     setInput("");
-    setLoading(true);
-
-    try {
-      const data = await sendChatMessage(prompt, responseId);
-      handleBackendResponse(data);
-    } catch (err) {
-      const errMsg =
-        err.response?.data?.detail || err.message || "Failed to reach backend.";
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `Error: ${errMsg}`, isError: true },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDecision = async (approve) => {
-    if (!pendingApproval || loading) return;
-
-    const current = pendingApproval;
-    setLoading(true);
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "system",
-        content: approve
-          ? `Approved tool execution: ${current.approval.tool_name}`
-          : `Rejected tool execution: ${current.approval.tool_name}`,
-      },
-    ]);
-
-    try {
-      const data = await submitToolApproval({
-        previousResponseId: current.responseId,
-        approvalRequestId: current.approval.approval_request_id,
-        approve,
-        reason: approve ? null : "Operator rejected action in DataPilot UI.",
-      });
-      handleBackendResponse(data);
-    } catch (err) {
-      const errMsg =
-        err.response?.data?.detail || err.message || "Approval request failed.";
-      setPendingApproval(null);
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `Error: ${errMsg}`, isError: true },
-      ]);
-    } finally {
-      setLoading(false);
-    }
+    await sendMessage(prompt);
   };
 
   return (
@@ -137,7 +54,7 @@ function AgentCopilot() {
           <button
             key={sample}
             type="button"
-            disabled={loading || Boolean(pendingApproval)}
+            disabled={blocked}
             onClick={() => handleSend(sample)}
             className="rounded-full border bg-white px-3 py-1 text-xs text-slate-600 transition hover:border-blue-300 hover:text-blue-600 disabled:opacity-50"
           >
@@ -147,12 +64,12 @@ function AgentCopilot() {
       </div>
 
       {/* Message Feed */}
-      <div className="max-h-[420px] min-h-[280px] space-y-4 overflow-y-auto p-6">
-        {messages.map((msg, idx) => {
+      <div className="max-h-[520px] min-h-[280px] space-y-4 overflow-y-auto p-6">
+        {messages.map((msg) => {
           if (msg.role === "system") {
             return (
               <div
-                key={idx}
+                key={msg.id}
                 className="text-center text-xs font-medium text-slate-400"
               >
                 — {msg.content} —
@@ -163,7 +80,7 @@ function AgentCopilot() {
           const isUser = msg.role === "user";
           return (
             <div
-              key={idx}
+              key={msg.id}
               className={`flex items-start gap-3 ${
                 isUser ? "flex-row-reverse" : ""
               }`}
@@ -197,62 +114,15 @@ function AgentCopilot() {
           );
         })}
 
-        {/* Human-in-the-Loop Approval Card */}
-        {pendingApproval && (
-          <div className="rounded-xl border-2 border-amber-300 bg-amber-50/70 p-5 shadow-sm">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
-              <div className="w-full space-y-3">
-                <div>
-                  <h3 className="text-sm font-bold text-amber-900">
-                    Human Approval Required
-                  </h3>
-                  <p className="text-xs text-amber-800">
-                    The AI agent wants to execute an MCP tool on{" "}
-                    <span className="font-mono font-semibold">
-                      {pendingApproval.approval.server_label}
-                    </span>
-                    :
-                  </p>
-                </div>
-
-                <div className="rounded-lg border border-amber-200 bg-slate-900 p-3 text-xs text-slate-100">
-                  <div className="mb-1 flex items-center gap-1.5 text-amber-400">
-                    <Terminal className="h-3.5 w-3.5" />
-                    <span className="font-mono font-semibold">
-                      {pendingApproval.approval.tool_name}
-                    </span>
-                  </div>
-                  <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
-                    {pendingApproval.approval.arguments}
-                  </pre>
-                </div>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleDecision(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Approve &amp; Execute
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleDecision(false)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                  >
-                    <XCircle className="h-4 w-4" />
-                    Reject
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Human-in-the-Loop approvals (all pending requests, not just the first) */}
+        {pending.map((approval) => (
+          <ApprovalCard
+            key={approval.approval_request_id}
+            approval={approval}
+            loading={loading}
+            onDecide={(approve, reason) => decide(approval, approve, reason)}
+          />
+        ))}
 
         {loading && (
           <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -274,9 +144,9 @@ function AgentCopilot() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={loading || Boolean(pendingApproval)}
+          disabled={blocked}
           placeholder={
-            pendingApproval
+            pending.length > 0
               ? "Please Approve or Reject the pending action above first..."
               : "Ask DataPilot about inventory, sales, or restock orders..."
           }
@@ -284,7 +154,7 @@ function AgentCopilot() {
         />
         <button
           type="submit"
-          disabled={!input.trim() || loading || Boolean(pendingApproval)}
+          disabled={!input.trim() || blocked}
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />

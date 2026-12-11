@@ -1,36 +1,29 @@
+import { Routes, Route, Navigate } from 'react-router'
 
-import { Routes, Route, Link, Navigate } from 'react-router'
-
+import CopilotProvider from './context/CopilotProvider'
+import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
 import Datasets from './pages/Datasets'
+import Copilot from './pages/Copilot'
+import Approvals from './pages/Approvals'
 import NotFound from './pages/NotFound'
 
 function App() {
   return (
-    <div className="min-h-screen bg-slate-100">
-      <nav className="flex items-center justify-between border-b bg-white px-8 py-4">
-        <h1 className="text-xl font-bold text-slate-900">
-          DataPilot
-        </h1>
-
-        <div className="flex gap-6">
-          <Link to="/dashboard" className="text-slate-600 hover:text-blue-600">
-            Dashboard
-          </Link>
-
-          <Link to="/datasets" className="text-slate-600 hover:text-blue-600">
-            Datasets
-          </Link>
-        </div>
-      </nav>
-
+    // The provider sits above the routes so the AI Copilot conversation and
+    // pending approvals survive navigation between pages.
+    <CopilotProvider>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/datasets" element={<Datasets />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/datasets" element={<Datasets />} />
+          <Route path="/copilot" element={<Copilot />} />
+          <Route path="/approvals" element={<Approvals />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </div>
+    </CopilotProvider>
   )
 }
 
