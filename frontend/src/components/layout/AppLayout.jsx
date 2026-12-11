@@ -1,5 +1,7 @@
+
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
+
 import {
   LayoutDashboard,
   Database,
@@ -7,8 +9,11 @@ import {
   ShieldCheck,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
+
 import { useCopilot } from "../../context/useCopilot";
+import { logoutDemo } from "../../utils/auth";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -28,9 +33,14 @@ function Brand() {
       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
         <Bot className="h-5 w-5" />
       </div>
+
       <div className="leading-tight">
-        <p className="text-base font-semibold text-slate-900">DataPilot</p>
-        <p className="text-[11px] text-slate-500">Retail Intelligence</p>
+        <p className="text-base font-semibold text-slate-900">
+          DataPilot
+        </p>
+        <p className="text-[11px] text-slate-500">
+          Retail Intelligence
+        </p>
       </div>
     </div>
   );
@@ -38,10 +48,19 @@ function Brand() {
 
 function AppLayout() {
   const [open, setOpen] = useState(false);
+
   const { pending } = useCopilot();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logoutDemo();
+    setOpen(false);
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
+
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <button
@@ -52,6 +71,7 @@ function AppLayout() {
         >
           <Menu className="h-5 w-5" />
         </button>
+
         <Brand />
       </header>
 
@@ -70,8 +90,11 @@ function AppLayout() {
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
+
+        {/* Brand header */}
         <div className="flex items-center justify-between px-5 py-5">
           <Brand />
+
           <button
             type="button"
             aria-label="Close navigation"
@@ -82,9 +105,11 @@ function AppLayout() {
           </button>
         </div>
 
+        {/* Navigation */}
         <nav className="flex-1 space-y-1 px-3 py-2">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
+
             return (
               <NavLink
                 key={item.to}
@@ -99,7 +124,11 @@ function AppLayout() {
                 }
               >
                 <Icon className="h-[18px] w-[18px] shrink-0" />
-                <span className="flex-1">{item.label}</span>
+
+                <span className="flex-1">
+                  {item.label}
+                </span>
+
                 {item.showPending && pending.length > 0 && (
                   <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
                     {pending.length}
@@ -110,14 +139,30 @@ function AppLayout() {
           })}
         </nav>
 
-        <div className="border-t border-slate-200 px-5 py-4 text-[11px] text-slate-400">
-          DataPilot · Data &amp; Decision Automation
+        {/* Bottom section */}
+        <div className="border-t border-slate-200 px-4 py-4">
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            Sign out
+          </button>
+
+          <div className="mt-3 px-1 text-[11px] text-slate-400">
+            DataPilot · Data &amp; Decision Automation
+          </div>
+
         </div>
       </aside>
 
+      {/* Main content */}
       <main className="lg:pl-64">
         <Outlet />
       </main>
+
     </div>
   );
 }
