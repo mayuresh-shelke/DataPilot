@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from adaption import Adaption
+from sqlalchemy import create_engine, text
 
 load_dotenv()
 
@@ -27,7 +28,6 @@ app.add_middleware(
 )
 
 
-# 1. Global CORS-safe exception handler (prevents masked "Network Error" on 500s)
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -37,7 +37,6 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# 2. Request latency header (visible in DevTools -> Network -> Response Headers)
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
     start = time.perf_counter()
@@ -45,6 +44,15 @@ async def add_process_time_header(request: Request, call_next):
     response.headers["X-Process-Time"] = f"{time.perf_counter() - start:.2f}s"
     return response
 
+
+# Safe optional PostgreSQL engine for read-only Datasets Explorer
+_raw_db_url = os.environ.get("DATABASE_URL", "")
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = _raw_db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif _raw_db_url.startswith("postgresql://"):
+    _raw_db_url = _raw_db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+
+db_engine = create_engine(_raw_db_url, pool_pre_ping=True) if _raw_db_url else None
 
 client = Adaption(api_key=os.environ.get("ADAPTION_API_KEY"))
 
@@ -121,7 +129,6 @@ def root():
     }
 
 
-# 3. Enhanced health check with MCP & HITL metadata
 @app.get("/api/health")
 def health_check():
     return {
@@ -130,7 +137,31 @@ def health_check():
         "model": STACK_MODEL,
         "mcp_server": "https://datapilot-u9tb.onrender.com/mcp",
         "hitl_protected_tools": ["create_purchase_order", "save_agent_memory"],
+        "database_connected": db_engine is not None,
     }
+
+
+@app.get("/api/datasets")
+def get_datasets(table: str = "retail_inventory", limit: int = 100):
+    allowed_tables = {"retail_inventory", "retail_sales", "purchase_orders"}
+    if table not in allowed_tables:
+        raise HTTPException(status_code=400, detail="Invalid dataset table requested.")
+
+    if db_engine is None:
+        return {"table": table, "columns": [], "rows": []}
+
+    safe_limit = max(1, min(limit, 250))
+    try:
+        with db_engine.connect() as conn:
+            result = conn.execute(text(f"SELECT * FROM {table} LIMIT :lim"), {"lim": safe_limit})
+            columns = list(result.keys())
+            rows = [
+                {k: (str(v) if v is not None and not isinstance(v, (int, float, bool, str)) else v) for k, v in dict(r._mapping).items()}
+                for r in result.fetchall()
+            ]
+        return {"table": table, "columns": columns, "rows": rows}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database read error: {str(e)}")
 
 
 @app.post("/api/chat")
