@@ -11,7 +11,7 @@ import {
   X,
   LogOut,
 } from "lucide-react";
-
+import logo from "../../assets/logo.jpg";
 import { useCopilot } from "../../context/useCopilot";
 import { logoutDemo } from "../../utils/auth";
 
@@ -29,13 +29,15 @@ const NAV_ITEMS = [
 
 function Brand() {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-        <Bot className="h-5 w-5" />
-      </div>
+    <div className="flex items-center gap-3">
+      <img
+        src={logo}
+        alt="DataPilot"
+        className="h-10 w-10 object-contain"
+      />
 
       <div className="leading-tight">
-        <p className="text-base font-semibold text-slate-900">
+        <p className="text-base font-bold text-slate-900">
           DataPilot
         </p>
         <p className="text-[11px] text-slate-500">
