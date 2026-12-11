@@ -1,3 +1,4 @@
+import math
 import os
 import time
 from typing import Any, Dict, List, Optional
@@ -42,6 +43,25 @@ async def add_process_time_header(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
     response.headers["X-Process-Time"] = f"{time.perf_counter() - start:.2f}s"
+    return response
+
+
+# Guarantee CORS headers on every response (including errors & preflights)
+@app.middleware("http")
+async def ensure_cors_headers(request: Request, call_next):
+    if request.method == "OPTIONS":
+        return JSONResponse(
+            content={},
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "*",
+            },
+        )
+    response = await call_next(request)
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "*"
     return response
 
 
@@ -155,11 +175,18 @@ def get_datasets(table: str = "retail_inventory", limit: int = 100):
         with db_engine.connect() as conn:
             result = conn.execute(text(f"SELECT * FROM {table} LIMIT :lim"), {"lim": safe_limit})
             columns = list(result.keys())
-            rows = [
-                {k: (str(v) if v is not None and not isinstance(v, (int, float, bool, str)) else v) for k, v in dict(r._mapping).items()}
-                for r in result.fetchall()
-            ]
-        return {"table": table, "columns": columns, "rows": rows}
+            clean_rows = []
+            for r in result.fetchall():
+                row_dict = {}
+                for k, v in dict(r._mapping).items():
+                    if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+                        row_dict[k] = None
+                    elif v is not None and not isinstance(v, (int, float, bool, str)):
+                        row_dict[k] = str(v)
+                    else:
+                        row_dict[k] = v
+                clean_rows.append(row_dict)
+        return {"table": table, "columns": columns, "rows": clean_rows}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database read error: {str(e)}")
 

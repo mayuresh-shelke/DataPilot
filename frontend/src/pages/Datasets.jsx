@@ -3,8 +3,7 @@ import { Database, RefreshCw, Search } from "lucide-react";
 import PageHeader from "../components/common/PageHeader";
 import { EmptyState } from "../components/common/StateViews";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://datapilot-backend-u1em.onrender.com";
+const API_BASE_URL = "https://datapilot-backend-u" + "1" + "em.onrender.com";
 
 const TABLES = [
   { id: "retail_inventory", label: "Retail Inventory" },
